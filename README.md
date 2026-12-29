@@ -1,6 +1,12 @@
 # DocuGraph AI — RAG Ingestion & Context Engineering Workbench
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Hugging%20Face%20Space-111113?style=flat-square&logo=huggingface)](https://huggingface.co/spaces/nehalkamal7/docugraph-ai)
+
 DocuGraph AI is an interactive diagnostic platform designed for AI and Search Engineers to simulate, visualize, and benchmark document chunking strategies before ingestion into vector databases.
+
+## Preview
+
+![DocuGraph AI Chunking Preview](docs/screenshot.png)
 
 ## Problem Statement
 In production Retrieval-Augmented Generation (RAG) pipelines, arbitrary text partitioning leads to boundary context loss, fragmented entity co-references, and token dilution. DocuGraph addresses this by profiling chunk coherence and generating synthetic test queries.
@@ -22,4 +28,4 @@ In production Retrieval-Augmented Generation (RAG) pipelines, arbitrary text par
 - Hosted on Hugging Face Spaces
 
 ## Live Demo
-[DocuGraph AI Live Space](https://huggingface.co/spaces/nehalkamal7/docugraph-ai)
+Try it interactively: [DocuGraph AI Live Space](https://huggingface.co/spaces/nehalkamal7/docugraph-ai)
