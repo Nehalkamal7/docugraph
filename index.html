@@ -350,6 +350,9 @@
 
         <div class="button-group">
           <button id="demoBtn">Load Benchmark Text</button>
+          <label for="fileInput" style="display:inline-flex;align-items:center;cursor:pointer;background:var(--bg-subtle);border:1px solid var(--border);color:var(--text-main);border-radius:6px;padding:6px 14px;font-size:13px;font-weight:500;">Upload .txt / .md</label>
+          <input type="file" id="fileInput" accept=".txt,.md,.markdown,.csv" style="display:none;" />
+          <button id="compareBtn">A/B Compare</button>
           <button id="clearBtn">Clear</button>
         </div>
 
@@ -607,6 +610,61 @@ Do not use markdown formatting or fences. Return raw JSON array only.`;
     $('engineStatus').textContent = "Audit Failed";
     alert(`Error: ${err.message}`);
   }
+});
+
+$('fileInput').addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    $('docInput').value = String(reader.result || '');
+    $('engineStatus').textContent = `Loaded ${file.name}`;
+  };
+  reader.readAsText(file);
+});
+
+$('compareBtn').addEventListener('click', () => {
+  const text = $('docInput').value;
+  if (!text.trim()) {
+    $('docInput').value = benchmarkText;
+  }
+  const src = $('docInput').value;
+  const size = parseInt($('chunkSize').value) || 450;
+  const overlap = parseInt($('chunkOverlap').value) || 80;
+  const fixed = partitionText(src, 'fixed', size, overlap);
+  const para = partitionText(src, 'paragraph', size, overlap);
+  const avgLen = (arr) => arr.length ? Math.round(arr.reduce((a, c) => a + c.length, 0) / arr.length) : 0;
+  const tokSum = (arr) => arr.reduce((a, c) => a + estimateTokens(c.content), 0);
+
+  $('engineStatus').textContent = "A/B Comparison";
+  $('chunksContainer').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;">
+      <div class="chunk-card">
+        <div class="chunk-header"><strong style="color:var(--text-main);">Fixed Character (${size}/${overlap})</strong><span class="overlap-badge">Window</span></div>
+        <div style="font-family:var(--font-code);font-size:12px;line-height:1.8;color:var(--text-muted);">
+          Chunks: <strong style="color:var(--text-main);">${fixed.length}</strong><br>
+          Avg Chars: <strong style="color:var(--text-main);">${avgLen(fixed)}</strong><br>
+          Est. Tokens: <strong style="color:var(--text-main);">~${tokSum(fixed)}</strong><br>
+          Risk: Mid-sentence boundary splits
+        </div>
+      </div>
+      <div class="chunk-card">
+        <div class="chunk-header"><strong style="color:var(--text-main);">Recursive Paragraph</strong><span class="overlap-badge">Structural</span></div>
+        <div style="font-family:var(--font-code);font-size:12px;line-height:1.8;color:var(--text-muted);">
+          Chunks: <strong style="color:var(--text-main);">${para.length}</strong><br>
+          Avg Chars: <strong style="color:var(--text-main);">${avgLen(para)}</strong><br>
+          Est. Tokens: <strong style="color:var(--text-main);">~${tokSum(para)}</strong><br>
+          Benefit: Preserves paragraph integrity
+        </div>
+      </div>
+    </div>
+    <div class="chunk-analysis" style="margin-top:0;">
+      <strong>Recommendation</strong>
+      ${para.length <= fixed.length
+        ? 'Recursive Paragraph produces fewer, cleaner semantic units with zero mid-sentence cuts — prefer it for technical docs & policies.'
+        : 'Fixed Character keeps chunk sizes tighter for uniform embedding windows; combine with 15–20% overlap to reduce boundary loss.'}
+    </div>
+  `;
 });
 
 $('demoBtn').addEventListener('click', () => {$('docInput').value = benchmarkText;
