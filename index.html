@@ -209,9 +209,24 @@
 
     .metrics {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 8px;
       margin-bottom: 16px;
+    }
+    .overlap-mark {
+      background: rgba(56, 139, 253, 0.22);
+      color: #a5d6ff;
+      border-bottom: 1px solid rgba(56, 139, 253, 0.65);
+      border-radius: 2px;
+      padding: 0 2px;
+    }
+    .overlap-badge {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 139, 253, 0.35);
+      background: rgba(31, 111, 235, 0.12);
+      color: #79c0ff;
     }
     .metric-card {
       background: var(--bg-base);
@@ -358,11 +373,15 @@
           </div>
           <div class="metric-card">
             <div class="metric-value" id="avgLength">0</div>
-            <div class="metric-label">Avg Characters</div>
+            <div class="metric-label">Avg Chars</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value" id="totalTokens">0</div>
+            <div class="metric-label">Est. Tokens</div>
           </div>
           <div class="metric-card">
             <div class="metric-value" id="overlapRatio">0%</div>
-            <div class="metric-label">Overlap Ratio</div>
+            <div class="metric-label">Overlap</div>
           </div>
         </div>
 
@@ -446,30 +465,62 @@ function partitionText(text, strategy, size, overlap) {
   return chunks;
 }
 
+function estimateTokens(str) {
+  return Math.max(0, Math.ceil((str || '').length / 4));
+}
+
+function getBoundaryOverlap(prev, curr) {
+  if (!prev || !curr) return 0;
+  const maxCheck = Math.min(prev.length, curr.length);
+  for (let len = maxCheck; len >= 1; len--) {
+    if (prev.endsWith(curr.slice(0, len))) return len;
+  }
+  return 0;
+}
+
+function renderChunkWithOverlap(content, prevLen, nextLen) {
+  const safeStart = Math.max(0, Math.min(prevLen, content.length));
+  const safeEnd = Math.max(safeStart, content.length - Math.max(0, nextLen));
+  const head = content.slice(0, safeStart);
+  const middle = content.slice(safeStart, safeEnd);
+  const tail = content.slice(safeEnd);
+  return `${head ? `<span class="overlap-mark" title="Shared with previous chunk">${escape(head)}</span>` : ''}${escape(middle)}${tail ? `<span class="overlap-mark" title="Shared with next chunk">${escape(tail)}</span>` : ''}`;
+}
+
 function updateMetrics() {
   $('totalChunks').textContent = generatedChunks.length;
   if (!generatedChunks.length) {
     $('avgLength').textContent = "0";
+    $('totalTokens').textContent = "0";
     $('overlapRatio').textContent = "0%";
     $('chunksContainer').innerHTML = '<div class="empty-state">No chunks partitioned. Ingest documentation to begin.</div>';
     return;
   }
 
+  const totalTok = generatedChunks.reduce((acc, c) => acc + estimateTokens(c.content), 0);
   const avg = Math.round(generatedChunks.reduce((acc, c) => acc + c.length, 0) / generatedChunks.length);
   const overlap = parseInt($('chunkOverlap').value) || 0;
   const size = parseInt($('chunkSize').value) || 1;
-  const ratio = Math.round((overlap / size) * 100);
+  const ratio = Math.round((Math.min(overlap, size) / Math.max(1, size)) * 100);
 
   $('avgLength').textContent = avg;
+  $('totalTokens').textContent = `~${totalTok}`;
   $('overlapRatio').textContent = `${ratio}%`;
 
-  $('chunksContainer').innerHTML = generatedChunks.map(c => `
+  const overlapsPrev = generatedChunks.map((c, i) => i > 0 ? getBoundaryOverlap(generatedChunks[i - 1].content, c.content) : 0);
+  const overlapsNext = generatedChunks.map((c, i) => i < generatedChunks.length - 1 ? overlapsPrev[i + 1] : 0);
+
+  $('chunksContainer').innerHTML = generatedChunks.map((c, i) => `
     <div class="chunk-card">
       <div class="chunk-header">
         <span>${c.id}</span>
-        <span>${c.length} chars</span>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          ${overlapsPrev[i] > 0 ? `<span class="overlap-badge">⟵ ${overlapsPrev[i]}ch</span>` : ''}
+          ${overlapsNext[i] > 0 ? `<span class="overlap-badge">${overlapsNext[i]}ch ⟶</span>` : ''}
+          <span>${c.length} chars · ~${estimateTokens(c.content)} tok</span>
+        </div>
       </div>
-      <div class="chunk-text">${escape(c.content)}</div>
+      <div class="chunk-text">${renderChunkWithOverlap(c.content, overlapsPrev[i], overlapsNext[i])}</div>
       ${c.analysis ? `
         <div class="chunk-analysis">
           <strong>Semantic Continuity & Test Query:</strong>
