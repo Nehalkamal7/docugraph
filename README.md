@@ -16,7 +16,7 @@ In production Retrieval-Augmented Generation (RAG) pipelines, arbitrary text par
   - *Fixed-Character Window:* Sliding window with dynamic character overlap configuration.
   - *Recursive Paragraph Splitting:* Structural splitting preserving semantic section integrity.
 - **Real-Time Distribution Analytics:** Computes total segments, average character volume, and overlap ratio dynamically.
-- **Generative Quality Audit (Gemini 3.8 Flash):**
+- **Generative Quality Audit (Gemini 2.5 Flash):**
   - **Coherence Scoring (1–10):** Assesses semantic completeness and self-containment.
   - **Boundary Loss Detection:** Identifies cut-off assertions and broken relational statements.
   - **Synthetic Retrieval Queries:** Synthesizes realistic evaluation questions to validate dense embedding retrieval quality.
@@ -24,7 +24,7 @@ In production Retrieval-Augmented Generation (RAG) pipelines, arbitrary text par
 
 ## Tech Stack
 - Vanilla JavaScript (ES6+), HTML5, CSS3 Design System
-- Google Generative AI (Gemini 3.8 Flash)
+- Google Generative AI (Gemini 2.5 Flash)
 - Hosted on Hugging Face Spaces
 
 ## Live Demo
